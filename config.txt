@@ -1,5 +1,36 @@
+# ============================================================
+#  Personalizacao do cliente. Linhas com # sao ignoradas.
+#  Imagens: .github/assets/icone.png e .github/assets/logo.png
+#  (opcional: .github/assets/logo_dark.png para o tema escuro)
+# ============================================================
+
+# Nome do programa (janela, servico, pasta de instalacao).
+# Apenas letras sem acento, numeros, - e _  (sem espacos).
+APP_NAME=Suporte
+
+# Nome do arquivo .exe gerado (sem .exe)
+FILE_NAME=Suporte-TI
+
+# Descricao que aparece nas propriedades do .exe
+COMPANY=Suporte de TI
+
+# Seu servidor RustDesk e a chave publica dele (id_ed25519.pub)
 SERVER=rd.colider.abrachamado.com.br
 KEY=oKGLwFMmK9BN3Xp4P5wUTmLi17VlNla4i0SMnqyCH9U
-PASSWORD=Abc@1234
-COMPANY=Suporte de TI
+
+# Opcionais: vazio = padrao do RustDesk
+RELAY_SERVER=
+API_SERVER=
+
+# true = so recebe conexao (cliente do usuario)
+# false = completo (cliente do tecnico)
 IS_INCOMING_ONLY=true
+
+# false = remove a opcao de instalar; roda apenas como portatil
+ALLOW_INSTALL=true
+
+# light, dark ou system
+THEME=light
+
+# NAO coloque senha aqui: o repositorio e publico.
+# Veja o segredo CUSTOM_PASSWORD em .github/custom/LEIA-ME.md
