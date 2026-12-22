@@ -146,7 +146,7 @@ jobs:
           version: ${{ env.LLVM_VERSION }}
 
       - name: Instalar Flutter
-        uses: subosito/flutter-action@2783a3f08e1baf891508463f8c6653c258246225 # v2.12.0
+        uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0 (antes disso exige unzip, que saiu do runner)
         with:
           channel: stable
           flutter-version: ${{ env.FLUTTER_VERSION }}
@@ -156,6 +156,10 @@ jobs:
         shell: bash
         run: |
           exec > >(tee "$RUNNER_TEMP/etapa.log") 2>&1
+          if ! command -v flutter; then
+            echo "Flutter nao foi instalado pela etapa anterior."
+            exit 1
+          fi
           root="$(dirname "$(dirname "$(which flutter)")")"
           engine="$root/bin/cache/artifacts/engine/windows-x64-release"
           echo "Flutter em: $root"
@@ -171,7 +175,8 @@ jobs:
           fi
           curl -fsSL --retry 5 --retry-all-errors -o "$RUNNER_TEMP/engine.zip" \
             https://github.com/rustdesk/engine/releases/download/main/windows-x64-release.zip
-          unzip -oq "$RUNNER_TEMP/engine.zip" -d "$engine"
+          # tar.exe do proprio Windows: o Git Bash do runner nao tem mais unzip
+          "$(cygpath --sysdir)/tar.exe" -xf "$(cygpath -w "$RUNNER_TEMP/engine.zip")" -C "$(cygpath -w "$engine")"
           echo "Engine substituido."
 
       - name: Corrigir menu suspenso do Flutter
