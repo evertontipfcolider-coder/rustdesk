@@ -153,17 +153,31 @@ jobs:
           architecture: x64
 
       - name: Usar engine Flutter do RustDesk
-        shell: pwsh
+        shell: bash
         run: |
-          flutter precache --windows
-          Invoke-WebRequest -Uri https://github.com/rustdesk/engine/releases/download/main/windows-x64-release.zip -OutFile engine.zip
-          Expand-Archive -Path engine.zip -DestinationPath engine-x64
-          $root = Split-Path (Split-Path (Get-Command flutter).Source)
-          Move-Item -Force engine-x64/* "$root/bin/cache/artifacts/engine/windows-x64-release/"
+          exec > >(tee "$RUNNER_TEMP/etapa.log") 2>&1
+          root="$(dirname "$(dirname "$(which flutter)")")"
+          engine="$root/bin/cache/artifacts/engine/windows-x64-release"
+          echo "Flutter em: $root"
+          for i in 1 2 3; do
+            flutter precache --windows && break
+            echo "precache falhou (tentativa $i)"
+            sleep 10
+          done
+          if [[ ! -f "$engine/flutter_windows.dll" ]]; then
+            echo "Engine do Flutter nao encontrado em $engine"
+            ls "$root/bin/cache/artifacts/engine" || true
+            exit 1
+          fi
+          curl -fsSL --retry 5 --retry-all-errors -o "$RUNNER_TEMP/engine.zip" \
+            https://github.com/rustdesk/engine/releases/download/main/windows-x64-release.zip
+          unzip -oq "$RUNNER_TEMP/engine.zip" -d "$engine"
+          echo "Engine substituido."
 
       - name: Corrigir menu suspenso do Flutter
         shell: bash
         run: |
+          exec > >(tee "$RUNNER_TEMP/etapa.log") 2>&1
           patch_file="$PWD/.github/patches/flutter_3.24.4_dropdown_menu_enableFilter.diff"
           cd "$(dirname "$(dirname "$(which flutter)")")"
           git apply "$patch_file"
@@ -201,6 +215,7 @@ jobs:
           VCPKG_BINARY_SOURCES: "clear;files,C:\\vcpkg-cache,readwrite"
           VCPKG_DEFAULT_HOST_TRIPLET: ${{ env.VCPKG_TRIPLET }}
         run: |
+          exec > >(tee "$RUNNER_TEMP/etapa.log") 2>&1
           mkdir -p /c/vcpkg-cache
           "$VCPKG_ROOT/vcpkg" install --triplet "$VCPKG_TRIPLET" --x-install-root="$VCPKG_ROOT/installed"
 
@@ -215,7 +230,7 @@ jobs:
       - name: Compilar
         shell: pwsh
         run: |
-          python build.py --portable --flutter --skip-portable-pack
+          python build.py --portable --flutter --skip-portable-pack 2>&1 | Tee-Object -FilePath "$env:RUNNER_TEMP/etapa.log"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Gerar .exe unico
@@ -224,6 +239,7 @@ jobs:
           APP_NAME: ${{ steps.custom.outputs.app_name }}
           FILE_NAME: ${{ steps.custom.outputs.file_name }}
         run: |
+          exec > >(tee "$RUNNER_TEMP/etapa.log") 2>&1
           mv flutter/build/windows/x64/runner/Release ./package
           mv ./package/rustdesk.exe "./package/$APP_NAME.exe"
           sed -i '/dpiAware/d' res/manifest.xml
@@ -247,3 +263,14 @@ jobs:
           path: output/*.exe
           if-no-files-found: error
           retention-days: 14
+
+      # Mostra o fim do log na pagina do build, sem precisar abrir a etapa
+      - name: Resumo do erro
+        if: failure()
+        shell: bash
+        run: |
+          log="$RUNNER_TEMP/etapa.log"
+          [[ -f "$log" ]] || exit 0
+          text="$(grep -v '^[[:space:]]*$' "$log" | tail -n 25 | tr -d '\r' | cut -c1-300)"
+          text="${text//'%'/%25}"
+          echo "::error title=Fim do log::${text//$'\n'/%0A}"
