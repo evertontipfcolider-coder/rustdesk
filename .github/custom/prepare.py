@@ -42,7 +42,7 @@ def read_config():
             key, value = line.split("=", 1)
             cfg[key.strip().upper()] = value.strip()
     # Campos preenchidos na tela "Run workflow" valem mais que o config.txt
-    for key in ("APP_NAME", "FILE_NAME"):
+    for key in ("APP_NAME", "FILE_NAME", "DIRECT_IP"):
         value = os.environ.get(f"INPUT_{key}", "").strip()
         if value:
             cfg[key] = value
@@ -114,6 +114,11 @@ def build_client_config(cfg, app_name):
     for name, option in (("RELAY_SERVER", "relay-server"), ("API_SERVER", "api-server")):
         if cfg.get(name):
             override[option] = cfg[name]
+
+    # Acesso por IP: o RustDesk vem com ele desligado
+    direct_ip = flag(cfg, "DIRECT_IP", "true")
+    override["direct-server"] = "Y" if direct_ip else "N"
+    print(f"Acesso direto por IP: {'ligado (porta 21118)' if direct_ip else 'desligado'}.")
 
     theme = cfg.get("THEME", "").lower() or "system"
     if theme not in ("light", "dark", "system"):
