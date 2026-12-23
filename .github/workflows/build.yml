@@ -15,6 +15,12 @@ on:
         description: "Nome do arquivo .exe (vazio = config.txt)"
         required: false
         type: string
+      # Nao passe este campo por env: ou run:, senao a senha aparece no log.
+      # O prepare.py le direto do evento e mascara antes de usar.
+      password:
+        description: "Senha fixa, minimo 12 caracteres (vazio = segredo CUSTOM_PASSWORD, se existir)"
+        required: false
+        type: string
   push:
     branches: [master]
     paths:
