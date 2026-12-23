@@ -49,6 +49,32 @@ def read_config():
     return cfg
 
 
+def read_password():
+    """Senha digitada em Run workflow ou, se vazia, o segredo CUSTOM_PASSWORD."""
+    password = ""
+    event = os.environ.get("GITHUB_EVENT_PATH")
+    if event and Path(event).is_file():
+        data = json.loads(Path(event).read_text(encoding="utf-8"))
+        password = (data.get("inputs") or {}).get("password") or ""
+    if password:
+        # Esconde a senha (***) em todo o log a partir daqui
+        masked = password.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
+        print(f"::add-mask::{masked}", flush=True)
+        source = "campo do Run workflow"
+    else:
+        password = os.environ.get("CUSTOM_PASSWORD", "")
+        source = "segredo CUSTOM_PASSWORD"
+    if not password:
+        print("Senha fixa: nenhuma (sera usada a senha temporaria da tela).")
+        return ""
+    if password != password.strip():
+        fail("A senha fixa tem espaco no comeco ou no fim.")
+    if len(password) < 12:
+        fail("A senha fixa precisa ter pelo menos 12 caracteres.")
+    print(f"Senha fixa: definida pelo {source}.")
+    return password
+
+
 def flag(cfg, key, default):
     value = cfg.get(key, "").lower() or default
     if value not in ("true", "false"):
@@ -107,11 +133,9 @@ def build_client_config(cfg, app_name):
 
     if cfg.get("PASSWORD"):
         warn("PASSWORD do config.txt foi IGNORADO (arquivo publico). "
-             "Apague a linha e use o segredo CUSTOM_PASSWORD.")
-    password = os.environ.get("CUSTOM_PASSWORD", "")
+             "Apague a linha e preencha a senha em Run workflow.")
+    password = read_password()
     if password:
-        if len(password) < 12:
-            fail("CUSTOM_PASSWORD precisa ter pelo menos 12 caracteres.")
         # Mesmo formato de preset_permanent_password_storage (hbb_common)
         salt = secrets.token_hex(16)
         digest = hashlib.sha256((password + salt).encode()).digest()
