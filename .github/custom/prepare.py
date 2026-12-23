@@ -69,8 +69,6 @@ def read_password():
         return ""
     if password != password.strip():
         fail("A senha fixa tem espaco no comeco ou no fim.")
-    if len(password) < 12:
-        fail("A senha fixa precisa ter pelo menos 12 caracteres.")
     print(f"Senha fixa: definida pelo {source}.")
     return password
 
