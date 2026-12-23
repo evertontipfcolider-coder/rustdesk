@@ -18,7 +18,7 @@ on:
       # Nao passe este campo por env: ou run:, senao a senha aparece no log.
       # O prepare.py le direto do evento e mascara antes de usar.
       password:
-        description: "Senha fixa, minimo 12 caracteres (vazio = segredo CUSTOM_PASSWORD, se existir)"
+        description: "Senha fixa (vazio = segredo CUSTOM_PASSWORD, se existir)"
         required: false
         type: string
   push:
