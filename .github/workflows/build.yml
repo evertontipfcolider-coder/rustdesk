@@ -21,6 +21,11 @@ on:
         description: "Senha fixa (vazio = segredo CUSTOM_PASSWORD, se existir)"
         required: false
         type: string
+      direct_ip:
+        description: "Permitir acesso direto por IP (porta 21118)"
+        required: false
+        type: boolean
+        default: true
   push:
     branches: [master]
     paths:
@@ -135,6 +140,7 @@ jobs:
         env:
           INPUT_APP_NAME: ${{ inputs.app_name }}
           INPUT_FILE_NAME: ${{ inputs.file_name }}
+          INPUT_DIRECT_IP: ${{ inputs.direct_ip }}
           CUSTOM_PASSWORD: ${{ secrets.CUSTOM_PASSWORD }}
         run: |
           python -m pip install --quiet pillow==11.3.0
